@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-APP_PATH="${MACWIN_APP_PATH:-/Users/a1-6/project/Mac-Win/MacWinManager/.build/arm64-apple-macosx/debug/MacWinManagerApp}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_PATH="${MACWIN_APP_PATH:-}"
 OUTPUT_DIR="${MACWIN_VISUAL_OUTPUT_DIR:-$HOME/Desktop/MacWinVisualAcceptance}"
 WINDOW_TITLE_TOKEN="${MACWIN_WINDOW_TITLE_TOKEN:-MacWin}"
 TIMEOUT_SECONDS="${MACWIN_VISUAL_WAIT_SECONDS:-20}"
@@ -12,29 +13,30 @@ SCREENSHOT_PATH="${MACWIN_VISUAL_SCREENSHOT:-$OUTPUT_DIR/macwin-ui.png}"
 ANALYSIS_JSON="${MACWIN_VISUAL_ANALYSIS_JSON:-$OUTPUT_DIR/macwin-ui-analysis.json}"
 RESULT_JSON="${MACWIN_VISUAL_RESULT_JSON:-$OUTPUT_DIR/macwin-visual-acceptance-result.json}"
 
-mkdir -p "$OUTPUT_DIR"
+if [ -z "$APP_PATH" ]; then
+  BUILD_DIR="$(swift build --package-path "$SCRIPT_DIR/../MacWinManager" --configuration debug --show-bin-path)" || exit 1
+  APP_PATH="$BUILD_DIR/MacWinManagerApp"
+fi
+
+if [ ! -f "$APP_PATH" ] || [ ! -x "$APP_PATH" ]; then
+  echo "APP_PATH not executable: $APP_PATH" >&2
+  exit 1
+fi
 
 if ! [[ "$TIMEOUT_SECONDS" =~ ^[0-9]+$ ]]; then
   TIMEOUT_SECONDS=20
 fi
-if ! [[ "$SWEEP_SECONDS" =~ ^[0-9]+$ ]]; then
+if ! [[ "$SWEEP_SECONDS" =~ ^[1-9][0-9]*$ ]]; then
   SWEEP_SECONDS=1
 fi
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p "$OUTPUT_DIR" || exit 1
 log_file="$OUTPUT_DIR/macwin-visual-acceptance.log"
 rm -f "$SCREENSHOT_PATH"
 rm -f "$RESULT_JSON"
 rm -f "$OUTPUT_DIR/macwin-visual-analysis-report.txt"
 
-if [ ! -x "$APP_PATH" ]; then
-  echo "APP_PATH not executable: $APP_PATH" >&2
-  exit 1
-fi
-
-(
-  "$APP_PATH" >"$log_file" 2>&1
-) &
+"$APP_PATH" >"$log_file" 2>&1 &
 APP_PID=$!
 
 analysis_status="not-run"
@@ -51,10 +53,12 @@ cleanup() {
     sleep 0.8
     kill -9 "$APP_PID" 2>/dev/null || true
   fi
-  pkill -f -- "$APP_PATH" 2>/dev/null || true
+  wait "$APP_PID" 2>/dev/null || true
   exit "$status"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 emit_status() {
   local status="$1"
@@ -129,7 +133,7 @@ while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
   fi
   elapsed=$((elapsed + SWEEP_SECONDS))
 
-  if ! ps -p "$APP_PID" >/dev/null 2>&1; then
+  if ! kill -0 "$APP_PID" 2>/dev/null; then
     reason="app_process_exited"
     break
   fi

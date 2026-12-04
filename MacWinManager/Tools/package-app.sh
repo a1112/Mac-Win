@@ -15,9 +15,6 @@ case "$BUILD_CONFIGURATION" in
         exit 2
         ;;
 esac
-BUILD_DIR="$ROOT/.build/arm64-apple-macosx/$BUILD_CONFIGURATION"
-EXECUTABLE="$BUILD_DIR/MacWinManagerApp"
-RESOURCE_BUNDLE="$BUILD_DIR/MacWinManager_MacWinManagerApp.bundle"
 ICONS="$ROOT/Sources/MacWinManagerApp/Resources/Icons"
 ASSET_CATALOG="$ROOT/Sources/MacWinManagerApp/Resources/AppAssets.xcassets"
 ASSET_INFO="$ROOT/.build/macwin-app-icon-info.plist"
@@ -25,13 +22,20 @@ MODULE_CACHE="$ROOT/.build/macwin-module-cache"
 NATIVE_UI_PROBE_BUILD="$ROOT/.build/native-ui-probe"
 mkdir -p "$MODULE_CACHE"
 
+swift_build() {
+    CLANG_MODULE_CACHE_PATH="$MODULE_CACHE" \
+    SWIFTPM_MODULECACHE_OVERRIDE="$MODULE_CACHE" \
+    swift build --disable-sandbox --package-path "$ROOT" --configuration "$BUILD_CONFIGURATION" "$@"
+}
+
 (
     cd "$ROOT"
     swift -module-cache-path "$MODULE_CACHE" Tools/generate-icons.swift
 )
-CLANG_MODULE_CACHE_PATH="$MODULE_CACHE" \
-SWIFTPM_MODULECACHE_OVERRIDE="$MODULE_CACHE" \
-swift build --disable-sandbox --package-path "$ROOT" --configuration "$BUILD_CONFIGURATION" --jobs 1
+swift_build --jobs 1
+BUILD_DIR="$(swift_build --show-bin-path)"
+EXECUTABLE="$BUILD_DIR/MacWinManagerApp"
+RESOURCE_BUNDLE="$BUILD_DIR/MacWinManager_MacWinManagerApp.bundle"
 "$ROOT/Tools/build-native-ui-probe.sh" "$NATIVE_UI_PROBE_BUILD"
 
 mkdir -p "$MACOS" "$RESOURCES"

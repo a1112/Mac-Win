@@ -3,8 +3,8 @@ import Testing
 
 @Suite("Software smoke script")
 struct SoftwareSmokeScriptTests {
-    @Test("App packaging defaults to a signed release build")
-    func appPackagingUsesReleaseByDefault() throws {
+    @Test("App packaging defaults to release and uses the selected SwiftPM output path")
+    func appPackagingUsesSwiftPMOutputPath() throws {
         let repositoryRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -14,8 +14,11 @@ struct SoftwareSmokeScriptTests {
         let script = try String(contentsOf: scriptURL, encoding: .utf8)
 
         #expect(script.contains(#"BUILD_CONFIGURATION="${MACWIN_BUILD_CONFIGURATION:-release}""#))
-        #expect(script.contains(#"BUILD_DIR="$ROOT/.build/arm64-apple-macosx/$BUILD_CONFIGURATION""#))
-        #expect(script.contains(#"swift build --disable-sandbox --package-path "$ROOT" --configuration "$BUILD_CONFIGURATION" --jobs 1"#))
+        #expect(script.contains(#"swift build --disable-sandbox --package-path "$ROOT" --configuration "$BUILD_CONFIGURATION" "$@""#))
+        #expect(script.contains("swift_build --jobs 1"))
+        #expect(script.contains(#"BUILD_DIR="$(swift_build --show-bin-path)""#))
+        #expect(script.contains(#"EXECUTABLE="$BUILD_DIR/MacWinManagerApp""#))
+        #expect(script.contains(#"RESOURCE_BUNDLE="$BUILD_DIR/MacWinManager_MacWinManagerApp.bundle""#))
         #expect(script.contains("Unsupported MACWIN_BUILD_CONFIGURATION"))
     }
 
