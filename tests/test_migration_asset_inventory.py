@@ -1952,9 +1952,7 @@ class AssetGitBindingTests(unittest.TestCase):
 
     def test_inventory_index_reader_uses_linked_worktree_index_metadata(self):
         validator = load_inventory_validator()
-        linked = Path(self.temporary_directory.name).parent / (
-            f"linked-index-{self.repository.name}"
-        )
+        linked = self.repository.parent / f"linked-index-{self.repository.name}"
         self._fixture_git(
             "worktree",
             "add",

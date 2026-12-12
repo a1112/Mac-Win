@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Darwin
 import SwiftUI
 
@@ -57,15 +58,11 @@ struct ResourceConsumptionView: View {
         }
         previousCPU = cpu
         previousTime = now
-        var info = mach_task_basic_info()
-        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) { pointer in
-            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { rebound in
-                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), rebound, &count)
-            }
-        }
-        memoryText = result == KERN_SUCCESS
-            ? String(format: "%.1f MiB", Double(info.resident_size) / 1_048_576)
+        var info = proc_taskinfo()
+        let size = Int32(MemoryLayout<proc_taskinfo>.size)
+        let bytesRead = proc_pidinfo(getpid(), PROC_PIDTASKINFO, 0, &info, size)
+        memoryText = bytesRead == size
+            ? String(format: "%.1f MiB", Double(info.pti_resident_size) / 1_048_576)
             : "不可用"
     }
 }

@@ -209,7 +209,7 @@ enum MacWinWindowChrome {
         window.isMovableByWindowBackground = true
         window.isMovable = true
         window.isRestorable = false
-        window.hasShadow = false
+        window.hasShadow = true
         window.minSize = minimumContentSize
         window.contentMinSize = minimumContentSize
         window.minFullScreenContentSize = minimumContentSize

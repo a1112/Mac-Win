@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1",
+  "id": "texstudio",
+  "name": "TeXstudio",
+  "version": "4.9.5",
+  "publisher": "TeXstudio Team",
+  "category": "Developer Tools",
+  "bottleId": "macwin-p3-texstudio",
+  "installer": {
+    "fileName": "Texstudio-4.9.5-win-qt6-signed.exe",
+    "sha256": "618c633e1ad6d9aba90ff8c4498d265b2cbfb6d02173d4577ca8ba3c989cc1e4",
+    "arguments": ["/S"]
+  },
+  "launchers": [
+    {
+      "id": "texstudio",
+      "name": "TeXstudio",
+      "executable": "Program Files/texstudio/texstudio.exe",
+      "arguments": ["--no-session", "-platform", "windows:fontengine=freetype"]
+    }
+  ],
+  "compatibilityRating": "unknown"
+}
