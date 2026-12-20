@@ -817,6 +817,14 @@ def _run_git_config_bytes(repository_root, raw, *arguments):
     if type(raw) is not bytes or len(raw) > MAX_GIT_CONFIG_LIST_BYTES:
         raise InventoryError("inventory Git config scope is invalid")
     try:
+        # Keep the audited repository cwd for the command boundary, while
+        # disabling repository discovery. Git otherwise inspects
+        # objects/info/alternates before processing ``--file -``. That turns a
+        # deliberately hostile object-database sentinel into the misleading
+        # "config scope is invalid" error and lets object state affect a pure
+        # config parse.
+        environment = _git_environment()
+        environment["GIT_DIR"] = os.devnull
         result = subprocess.run(
             _git_command_argv(
                 root, "config", "--file", "-", "--no-includes", *arguments
@@ -826,7 +834,7 @@ def _run_git_config_bytes(repository_root, raw, *arguments):
             capture_output=True,
             check=False,
             shell=False,
-            env=_git_environment(),
+            env=environment,
         )
     except OSError as error:
         raise InventoryError("inventory Git config scope is invalid") from error
